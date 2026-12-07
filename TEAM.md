@@ -4,7 +4,7 @@ Tên nhóm: cá nhân · Lớp: L3A · Repo: K5-L3A-Track3-Day21-NguyenDucHuan-2
 
 | STT | Họ và tên | MSSV | Vai trò | Đã nộp link LMS |
 |---|---|---|---|---|
-| 1 | Nguyễn Đức Huân (trưởng nhóm) | 2A202603690 | làm toàn bộ (CP1–CP4, báo cáo) | chưa |
+| 1 | Nguyễn Đức Huân (trưởng nhóm) | 2A202603690 | làm toàn bộ (CP1–CP4, báo cáo) | có |
 
 # Cá nhân
 
