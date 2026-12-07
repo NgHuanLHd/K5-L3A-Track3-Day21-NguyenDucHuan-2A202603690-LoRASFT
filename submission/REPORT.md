@@ -1,12 +1,12 @@
 # LAB 21 · Báo cáo (1 trang)
 
-Nhóm: [điền tên thành viên] · Máy: [điền: Colab T4 / GPU / Mac / CPU] · Adapter: [điền: live do nhóm train / recorded của GV]
-Đường: [điền: LogiX / tự do: dữ liệu của nhóm, benchmark của nhóm, hay cả hai] · Model: [điền: Qwen3-0.6B hoặc model nhóm chọn]
-Repo: [điền tên repo theo SUBMISSION.md] · Thành viên và đóng góp: xem `TEAM.md`
-Link adapter / GGUF: adapter `n21-lora.zip`: https://drive.google.com/file/d/16xrUxSrQdKD6-MhBvLoG08qMNCXjvLdV/view?usp=sharing · GGUF: [điền link Drive sau CP4] · Công cụ AI đã dùng: [điền, hoặc "không"]
+Nhóm: cá nhân, Nguyễn Đức Huân (2A202603690) · Máy: Colab T4 (train, compare, export); Windows CPU (mask audit) · Adapter: live, tự train
+Đường: LogiX · Model: Qwen/Qwen3-0.6B
+Repo: K5-L3A-Track3-Day21-NguyenDucHuan-2A202603690-LoRASFT · Thành viên và đóng góp: xem `TEAM.md`
+Link adapter / GGUF: adapter `n21-lora.zip`: https://drive.google.com/file/d/16xrUxSrQdKD6-MhBvLoG08qMNCXjvLdV/view?usp=sharing · GGUF: [điền link Drive sau CP4] · Công cụ AI đã dùng: Claude Code (Claude Opus 5.5): đọc đề, hướng dẫn chạy Colab, xử lý lỗi OOM, soạn nháp phần chữ của mask audit và REPORT từ số trong `results/`
 
 ## 1 · Mask audit
-[viết 2–3 câu: phần nào được tính loss, phần nào bị loại, vì sao]
+Chỉ khối quyết định cuối của mỗi dòng (`<tool_call>…</tool_call><|im_end|>`) mang loss: 37/1194 token (3.1%) ở dòng mẫu A-0002, 3.08% trên toàn bộ dữ liệu train. System prompt, câu của user, các lượt trước và toàn bộ `<tool_response>` bị loại, vì tool result là dữ liệu thế giới trả về; train lên nó sẽ dạy model tự bịa observation. Prompt lúc inference là prefix của text train (script assert), còn render cả trajectory một lần thì chỉ 1/4 lượt khớp prefix, nên dữ liệu được tách mỗi quyết định thành một dòng.
 
 ## 2 · Train
 Config: LoRA r=16, α=32, dropout 0.05, target all-linear, lr 2e-4, 1 epoch, effective batch 8, max_length 1536, warmup 10, seed 21, mask `last` · trainable 10,092,544 / 606,142,464 params (≈ 1.7%) · rows: 1040 (pool 1058 → lọc verdict 782 → khử trùng 727 → tách mỗi quyết định một dòng 1040; supervised 34,400 / 1,118,648 token = 3.08%) · 130 step · thời gian: 11.3 phút (Colab T4, fp16).
@@ -35,4 +35,10 @@ Kết luận: trên contract A (tool-call), adapter chạy prompt zero thắng r
 [viết 1–2 câu: export có làm mất gì không? template có nằm trong GGUF không?]
 
 ## 5 · Điều chúng tôi chưa chắc
-[viết: giới hạn của phép đo: số task, k, một seed, máy khác nhau …]
+- **Mẫu nhỏ:** 60 task dev mỗi contract, k = 3. Một task chiếm 0.017 pass^k, nên chênh 0.10 ở regression SQL chỉ là 6 task; không đủ để nói adapter giỏi SQL hơn.
+- **Một lần train, một seed** (seed 21), một cấu hình cố định; chưa biết pass^k dao động bao nhiêu giữa các seed hay các lần sample (temperature 0.7).
+- **Dev cùng phân phối với train:** split theo `task_id` nên không có task dev trong train (script assert), nhưng task đều sinh từ cùng thế giới LogiX synthetic, cùng 6 tool và 5 luật. pass^k 0.97 nói adapter làm tốt task *cùng kiểu*, không nói về câu hỏi lạ, người dùng thật hay luật mới.
+- **Batch khi đánh giá:** lần chạy bước 3 đầu tiên (`--batch 16` mặc định) bị CUDA OOM ở run `base-tool-few` và đã được chạy lại **toàn bộ** với `--batch 4`; mọi số ở §3 là từ lần chạy lại này. Batch đổi seed sampling của từng chunk nên số có thể lệch nhẹ so với batch khác, nhưng 5 run dùng chung batch, cùng task, cùng k.
+- **Export chỉ đo 30 task đầu** (`--limit 30`); điểm "trước export" ở §4 được script tính lại trên đúng 30 task đó, không phải 60.
+- **Phần cứng khác nhau giữa bước 3 và 4:** bước 3 chạy HF transformers (fp16, T4), bước 4 chạy llama-server với chat template trong GGUF; khác biệt điểm có thể đến từ template, sampling của server hoặc lượng tử hoá, không chỉ từ trọng số.
+- **Checker đọc state cuối** của SQLite: nó không chấm cách nói với khách hàng hay số lượt thừa, chỉ chấm database có đúng không.
